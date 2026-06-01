@@ -1,7 +1,7 @@
 // Central place for site-wide constants used in metadata, OG, sitemap, JSON-LD.
 // Change `SITE_URL` only when the canonical domain changes.
 
-export const SITE_URL = 'https://kvadratodling.se';
+export const SITE_URL = 'https://www.kvadratodling.se';
 export const SITE_NAME = 'Kvadratodling';
 export const SITE_TAGLINE = 'Planera din pallkrage kvadrat för kvadrat';
 export const SITE_DESCRIPTION =

@@ -71,7 +71,7 @@ async function handle(req: NextRequest, isPost: boolean) {
       <div style="font-size:36px;">🌱</div>
       <h1>Avregistrerad</h1>
       <p>Vi skickar inte fler veckotips till <strong>${email}</strong>.</p>
-      <p style="margin-top:20px;font-size:13px;color:#9ca3af;">Ångrar du dig? Logga in och slå på det igen i <a href="https://kvadratodling.se/settings">inställningarna</a>.</p>
+      <p style="margin-top:20px;font-size:13px;color:#9ca3af;">Ångrar du dig? Logga in och slå på det igen i <a href="https://www.kvadratodling.se/settings">inställningarna</a>.</p>
     </div>
   </body>
 </html>`,
