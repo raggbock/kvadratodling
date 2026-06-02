@@ -13,7 +13,14 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code');
   const tokenHash = searchParams.get('token_hash');
   const type = searchParams.get('type') as EmailOtpType | null;
-  const next = searchParams.get('next') ?? '/gardens';
+  // Only allow internal redirects. A bare `${origin}${next}` would let
+  // `?next=@evil.com` or `?next=//evil.com` bounce the visitor to an
+  // attacker-controlled host (open redirect / phishing).
+  const nextParam = searchParams.get('next');
+  const next =
+    nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')
+      ? nextParam
+      : '/gardens';
 
   if (!code && !tokenHash) {
     console.error('[auth/callback] No code or token_hash in callback URL. Params:', Object.fromEntries(searchParams));

@@ -51,6 +51,14 @@ async function handle(req: NextRequest, isPost: boolean) {
     return new NextResponse(null, { status: 204 });
   }
 
+  // Escape before interpolating into HTML. The email is HMAC-signed (so it's
+  // one we issued), but escaping keeps this safe regardless of what an address
+  // may contain — defense in depth.
+  const safeEmail = email
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
   return new NextResponse(
     `<!doctype html>
 <html lang="sv">
@@ -70,7 +78,7 @@ async function handle(req: NextRequest, isPost: boolean) {
     <div class="card">
       <div style="font-size:36px;">🌱</div>
       <h1>Avregistrerad</h1>
-      <p>Vi skickar inte fler veckotips till <strong>${email}</strong>.</p>
+      <p>Vi skickar inte fler veckotips till <strong>${safeEmail}</strong>.</p>
       <p style="margin-top:20px;font-size:13px;color:#9ca3af;">Ångrar du dig? Logga in och slå på det igen i <a href="https://www.kvadratodling.se/settings">inställningarna</a>.</p>
     </div>
   </body>
