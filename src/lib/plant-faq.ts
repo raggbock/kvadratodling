@@ -90,6 +90,20 @@ export function buildPlantFaq(p: PlantFaqInput): FaqItem[] {
     });
   }
 
+  // 1b. Plant spacing in cm — the density restated as the distance between
+  //     plants on a 30×30 cm square (spacing = 30 / √perSqft). This is the
+  //     geometric inverse of how plants_per_sqft was derived from spacing
+  //     (see scripts/lib/plant-density.ts), so it's a faithful restatement of
+  //     a verified field, not a new fact. Targets "<växt> plantavstånd" searches.
+  const spacingCm = Math.round((30 / Math.sqrt(p.plantsPerSqft)) * 2) / 2;
+  items.push({
+    question: `Vilket plantavstånd har ${lower} i pallkrage?`,
+    answer:
+      p.plantsPerSqft >= 1
+        ? `Räkna med ca ${formatPerSquare(spacingCm)} cm mellan plantorna — det ger ${formatPerSquare(p.plantsPerSqft)} st per ruta på 30×30 cm.`
+        : `Den breder ut sig, så ge den ca ${formatPerSquare(spacingCm)} cm mellan plantorna — räkna med ${Math.round(1 / p.plantsPerSqft)} rutor (30×30 cm) per planta.`,
+  });
+
   // 2. Sowing — only if the data defines at least one sowing step. Phrased
   //    relative to last frost, with a pointer to the frost tool for the date.
   const sowParts: string[] = [];
