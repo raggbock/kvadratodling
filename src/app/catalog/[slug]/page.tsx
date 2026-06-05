@@ -19,6 +19,7 @@ import { SITE_URL, SITE_NAME } from '@/lib/site';
 // from structured fields so Google has something better than the title.
 function deriveDescription(p: {
   common_name: string;
+  english_name: string | null;
   description: string | null;
   plants_per_sqft: number;
   sun_requirement: 'full_sun' | 'part_shade' | 'full_shade';
@@ -28,7 +29,15 @@ function deriveDescription(p: {
   days_to_maturity_min: number | null;
   days_to_maturity_max: number | null;
 }): string {
-  if (p.description && p.description.length >= 60) return p.description.slice(0, 300);
+  // Lead with the Swedish translation when we have a verified English name —
+  // this is the intent behind high-volume "<english> svenska" queries (e.g.
+  // "arugula svenska" → rucola). Meta + JSON-LD only; the visible body renders
+  // plant.description directly, so this never appears as on-page copy.
+  const lead =
+    p.english_name && p.english_name.toLowerCase() !== p.common_name.toLowerCase()
+      ? `${p.english_name} på svenska heter ${p.common_name.toLowerCase()}. `
+      : '';
+  if (p.description && p.description.length >= 60) return (lead + p.description).slice(0, 300);
   const bits: string[] = [`Odla ${p.common_name.toLowerCase()} i pallkrage på svensk vis.`];
   if (p.plants_per_sqft >= 2) bits.push(`${p.plants_per_sqft} plantor per ruta`);
   else if (p.plants_per_sqft < 1) bits.push(`Behöver ${Math.round(1 / p.plants_per_sqft)} rutor per planta`);
@@ -36,7 +45,7 @@ function deriveDescription(p: {
   bits.push(`${WATER_LABELS[p.water_need].toLowerCase()} vattenbehov`);
   if (p.zones_min) bits.push(`zoner ${p.zones_min}${p.zones_max && p.zones_max !== p.zones_min ? `–${p.zones_max}` : ''}`);
   if (p.days_to_maturity_min) bits.push(`skördas på ${p.days_to_maturity_min}${p.days_to_maturity_max && p.days_to_maturity_max !== p.days_to_maturity_min ? `–${p.days_to_maturity_max}` : ''} dagar`);
-  return bits.join(' · ');
+  return lead + bits.join(' · ');
 }
 
 // Catalog data is public + slow-moving — let Next.js cache the page for an hour.
@@ -94,6 +103,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     keywords: [
       plant.common_name.toLowerCase(),
       plant.english_name?.toLowerCase(),
+      plant.english_name ? `${plant.english_name.toLowerCase()} svenska` : undefined,
       plant.scientific_name?.toLowerCase(),
       `odla ${plant.common_name.toLowerCase()}`,
       `${plant.common_name.toLowerCase()} pallkrage`,
