@@ -1,4 +1,4 @@
-import { cache } from 'react';
+import { cache, Fragment } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -37,7 +37,12 @@ function deriveDescription(p: {
     p.english_name && p.english_name.toLowerCase() !== p.common_name.toLowerCase()
       ? `${p.english_name} på svenska heter ${p.common_name.toLowerCase()}. `
       : '';
-  if (p.description && p.description.length >= 60) return (lead + p.description).slice(0, 300);
+  // Strip "## " heading markers so structured descriptions don't leak markup
+  // into the meta/JSON-LD snippet — the visible page renders them as <h2>.
+  if (p.description && p.description.length >= 60) {
+    const flat = p.description.replace(/^##\s+/gm, '');
+    return (lead + flat).slice(0, 300);
+  }
   const bits: string[] = [`Odla ${p.common_name.toLowerCase()} i pallkrage på svensk vis.`];
   if (p.plants_per_sqft >= 2) bits.push(`${p.plants_per_sqft} plantor per ruta`);
   else if (p.plants_per_sqft < 1) bits.push(`Behöver ${Math.round(1 / p.plants_per_sqft)} rutor per planta`);
@@ -218,10 +223,32 @@ export default async function PlantDetailPage({ params }: Props) {
       </div>
 
       {plant.description && (
-        <div className="mt-5 max-w-prose space-y-4 leading-relaxed text-text-subtle">
-          {plant.description.split(/\n\s*\n/).map((para, i) => (
-            <p key={i}>{para.trim()}</p>
-          ))}
+        <div className="mt-5 max-w-prose leading-relaxed text-text-subtle">
+          {plant.description.split(/\n\s*\n/).map((block, i) => {
+            const trimmed = block.trim();
+            // A block starting with "## " is a section: the first line is the
+            // heading, anything after it on following lines is the body. This
+            // works whether or not the heading is blank-line-separated from its
+            // text. Plain descriptions (no markers) render exactly as before.
+            if (trimmed.startsWith('## ')) {
+              const nl = trimmed.indexOf('\n');
+              const heading = (nl === -1 ? trimmed : trimmed.slice(0, nl)).slice(3).trim();
+              const body = nl === -1 ? '' : trimmed.slice(nl + 1).trim();
+              return (
+                <Fragment key={i}>
+                  <h2 className="mt-8 mb-2 text-lg font-semibold text-text-default first:mt-0">
+                    {heading}
+                  </h2>
+                  {body && <p className="mt-2">{body}</p>}
+                </Fragment>
+              );
+            }
+            return (
+              <p key={i} className="mt-4 first:mt-0">
+                {trimmed}
+              </p>
+            );
+          })}
         </div>
       )}
 
