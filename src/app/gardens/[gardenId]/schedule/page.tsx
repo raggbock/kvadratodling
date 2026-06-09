@@ -3,6 +3,7 @@ import { createClient } from '@/utils/supabase/server';
 import { type PlantScheduleInput } from '@/lib/plantSchedule';
 import { ScheduleView } from '@/components/ScheduleView';
 import { scheduleForWindow, toPlantScheduleInput } from '@/lib/scheduleForFrost';
+import { fetchPlantsForSchedule } from '@/lib/plants';
 
 const DEFAULT_FROST_MD = '05-01';
 
@@ -31,17 +32,9 @@ export default async function SchedulePage({ params, searchParams }: PageProps) 
   let frostIsoForPicker: string;
   let plantsAreFromBed = false;
 
-  // Fetch all active plants once — used as a fallback whenever the bed
-  // doesn't have its own selection (demo, brand-new garden, etc.).
-  const { data: allPlants } = await supabase
-    .from('plants')
-    .select(
-      'id, slug, common_name, emoji, sow_indoors_days_before_frost, direct_sow_days_before_frost, transplant_days_after_frost, days_to_maturity_min, days_to_maturity_max, autumn_plant_days_before_first_frost',
-    )
-    .eq('is_active', true)
-    .order('common_name');
-
-  const allPlantsForSchedule: PlantScheduleInput[] = (allPlants ?? []).map(toPlantScheduleInput);
+  // All active plants — fallback whenever the bed doesn't have its own
+  // selection (demo, brand-new garden, etc.).
+  const allPlantsForSchedule = await fetchPlantsForSchedule(supabase);
 
   if (gardenId === 'demo') {
     frostIsoForPicker = frostDateParam ?? `${new Date().getFullYear()}-${DEFAULT_FROST_MD}`;

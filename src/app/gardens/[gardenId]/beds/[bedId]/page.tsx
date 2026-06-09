@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/utils/supabase/server';
 import { getCompanionMap } from '@/lib/companions';
+import { fetchPlantPalette } from '@/lib/plants';
 import BedPlanner from './BedPlanner';
 
 export default async function BedPage({
@@ -26,18 +27,7 @@ export default async function BedPage({
   const garden = bed.garden as unknown as { name: string } | null;
   if (!garden) notFound();
 
-  const { data: dbPlants } = await supabase
-    .from('plants')
-    .select('slug, common_name, emoji, plants_per_sqft')
-    .eq('is_active', true)
-    .order('common_name');
-
-  const palette = (dbPlants ?? []).map((p) => ({
-    slug: p.slug,
-    name: p.common_name,
-    emoji: p.emoji,
-    plantsPerSqft: Number(p.plants_per_sqft),
-  }));
+  const palette = await fetchPlantPalette(supabase);
 
   // Symmetric companion map over the whole catalog — the planner doesn't care
   // which way a relationship happens to be stored. See lib/companions.ts.
