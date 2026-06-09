@@ -12,6 +12,7 @@ import {
 } from '@/lib/plant-display';
 import { CompanionHint } from '@/components/CompanionHint';
 import { getCompanionDetail } from '@/lib/companions';
+import { fetchPlantDetail } from '@/lib/plants';
 import { JsonLd } from '@/components/JsonLd';
 import { buildPlantFaq, faqJsonLd } from '@/lib/plant-faq';
 import { SITE_URL, SITE_NAME } from '@/lib/site';
@@ -64,15 +65,7 @@ interface Props {
 // React.cache dedupes the plant fetch across generateMetadata + the page render
 // within a single request. Without this, every catalog detail page hits Supabase twice.
 const getPlant = cache(async (slug: string) => {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from('plants')
-    .select(
-      'id, slug, common_name, english_name, scientific_name, family, emoji, plants_per_sqft, sun_requirement, water_need, days_to_maturity_min, days_to_maturity_max, frost_tolerant, sow_indoors_days_before_frost, direct_sow_days_before_frost, transplant_days_after_frost, description, tips, pests, diseases, tags, zones_min, zones_max, zones_note',
-    )
-    .eq('slug', slug)
-    .single();
-  return data;
+  return fetchPlantDetail(await createClient(), slug);
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

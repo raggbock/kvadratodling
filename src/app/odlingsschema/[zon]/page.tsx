@@ -6,7 +6,8 @@ import { JsonLd } from '@/components/JsonLd';
 import { SITE_URL, SITE_NAME } from '@/lib/site';
 import { SWEDISH_ZONES } from '@/lib/zones';
 import { type ScheduleEvent, KIND_STYLES, type ScheduleEventKind } from '@/lib/plantSchedule';
-import { frostContextForZone, scheduleForYear, toPlantScheduleInput } from '@/lib/scheduleForFrost';
+import { frostContextForZone, scheduleForYear } from '@/lib/scheduleForFrost';
+import { fetchPlantsForSchedule } from '@/lib/plants';
 
 // Cache aggressively — this is fully derived from zone data and the plant
 // catalog. Re-render once a day so a newly-added plant appears within 24h.
@@ -67,14 +68,7 @@ export default async function OdlingsschemaZonPage({ params }: Props) {
   const zone = findZone(zon);
   if (!zone) notFound();
 
-  const supabase = await createClient();
-  const { data: plants } = await supabase
-    .from('plants')
-    .select('id, slug, common_name, emoji, sow_indoors_days_before_frost, direct_sow_days_before_frost, transplant_days_after_frost, days_to_maturity_min, days_to_maturity_max, autumn_plant_days_before_first_frost')
-    .eq('is_active', true)
-    .order('common_name');
-
-  const plantInputs = (plants ?? []).map(toPlantScheduleInput);
+  const plantInputs = await fetchPlantsForSchedule(await createClient());
   const referenceYear = new Date().getFullYear();
   const events = scheduleForYear(frostContextForZone(zone), plantInputs, referenceYear);
 

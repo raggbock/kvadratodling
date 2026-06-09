@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { createClient } from '@/utils/supabase/server';
+import { fetchCatalogList } from '@/lib/plants';
 import { CatalogClient } from './CatalogClient';
 import { JsonLd } from '@/components/JsonLd';
 import { SITE_URL } from '@/lib/site';
@@ -20,16 +21,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CatalogPage() {
-  const supabase = await createClient();
-  const { data: plants } = await supabase
-    .from('plants')
-    .select(
-      'slug, common_name, english_name, emoji, plants_per_sqft, sun_requirement, water_need, days_to_maturity_min, days_to_maturity_max, description, tags',
-    )
-    .eq('is_active', true)
-    .order('common_name');
-
-  const list = plants ?? [];
+  const list = await fetchCatalogList(await createClient());
 
   const breadcrumb = {
     '@context': 'https://schema.org',
