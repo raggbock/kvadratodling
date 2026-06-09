@@ -11,6 +11,7 @@ import {
   formatDaysToHarvest,
 } from '@/lib/plant-display';
 import { CompanionHint } from '@/components/CompanionHint';
+import { getCompanionDetail } from '@/lib/companions';
 import { JsonLd } from '@/components/JsonLd';
 import { buildPlantFaq, faqJsonLd } from '@/lib/plant-faq';
 import { SITE_URL, SITE_NAME } from '@/lib/site';
@@ -125,22 +126,8 @@ export default async function PlantDetailPage({ params }: Props) {
 
   if (!plant) notFound();
 
-  // Disambiguate the FK explicitly — plant_compatibility has two FKs to plants.
-  const { data: compat } = await supabase
-    .from('plant_compatibility')
-    .select(
-      'relationship, notes, other_plant:plants!plant_compatibility_other_plant_id_fkey(slug, common_name, emoji)',
-    )
-    .eq('plant_id', plant.id);
-
-  type CompatRow = {
-    relationship: 'companion' | 'antagonist';
-    notes: string | null;
-    other_plant: { slug: string; common_name: string; emoji: string } | null;
-  };
-  const rows = ((compat ?? []) as unknown as CompatRow[]).filter((r) => r.other_plant);
-  const companions = rows.filter((r) => r.relationship === 'companion');
-  const antagonists = rows.filter((r) => r.relationship === 'antagonist');
+  // Companions/antagonists for this plant — directed view, see lib/companions.ts.
+  const { companions, antagonists } = await getCompanionDetail(supabase, plant.id);
 
   const days = formatDaysToHarvest(plant.days_to_maturity_min, plant.days_to_maturity_max);
   const subtitle = [plant.english_name, plant.scientific_name, plant.family]
@@ -165,8 +152,8 @@ export default async function PlantDetailPage({ params }: Props) {
     zonesMin: plant.zones_min,
     zonesMax: plant.zones_max,
     zonesNote: plant.zones_note,
-    companions: companions.map((c) => c.other_plant!.common_name),
-    antagonists: antagonists.map((c) => c.other_plant!.common_name),
+    companions: companions.map((c) => c.common_name),
+    antagonists: antagonists.map((c) => c.common_name),
   });
   const faqSchema = faq.length > 0 ? faqJsonLd(faq) : null;
 
@@ -332,9 +319,9 @@ export default async function PlantDetailPage({ params }: Props) {
               <div className="flex flex-wrap gap-2">
                 {companions.map((c) => (
                   <CompanionHint
-                    key={c.other_plant!.slug}
+                    key={c.slug}
                     kind="good"
-                    other={c.other_plant!}
+                    other={c}
                     notes={c.notes}
                   />
                 ))}
@@ -348,9 +335,9 @@ export default async function PlantDetailPage({ params }: Props) {
               <div className="flex flex-wrap gap-2">
                 {antagonists.map((c) => (
                   <CompanionHint
-                    key={c.other_plant!.slug}
+                    key={c.slug}
                     kind="bad"
-                    other={c.other_plant!}
+                    other={c}
                     notes={c.notes}
                   />
                 ))}
