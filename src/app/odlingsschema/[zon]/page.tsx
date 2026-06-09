@@ -4,8 +4,9 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
 import { JsonLd } from '@/components/JsonLd';
 import { SITE_URL, SITE_NAME } from '@/lib/site';
-import { SWEDISH_ZONES, lastFrostDateForYear, firstFrostDateForYear } from '@/lib/zones';
-import { computeSchedule, type ScheduleEvent, KIND_STYLES, type ScheduleEventKind } from '@/lib/plantSchedule';
+import { SWEDISH_ZONES } from '@/lib/zones';
+import { type ScheduleEvent, KIND_STYLES, type ScheduleEventKind } from '@/lib/plantSchedule';
+import { frostContextForZone, scheduleForYear, toPlantScheduleInput } from '@/lib/scheduleForFrost';
 
 // Cache aggressively — this is fully derived from zone data and the plant
 // catalog. Re-render once a day so a newly-added plant appears within 24h.
@@ -73,22 +74,9 @@ export default async function OdlingsschemaZonPage({ params }: Props) {
     .eq('is_active', true)
     .order('common_name');
 
-  const plantInputs = (plants ?? []).map((p) => ({
-    id: p.slug,
-    commonName: p.common_name,
-    emoji: p.emoji,
-    sowIndoorsDaysBeforeFrost: p.sow_indoors_days_before_frost,
-    directSowDaysBeforeFrost: p.direct_sow_days_before_frost,
-    transplantDaysAfterFrost: p.transplant_days_after_frost,
-    autumnPlantDaysBeforeFirstFrost: p.autumn_plant_days_before_first_frost,
-    daysToMaturityMin: p.days_to_maturity_min,
-    daysToMaturityMax: p.days_to_maturity_max,
-  }));
-
+  const plantInputs = (plants ?? []).map(toPlantScheduleInput);
   const referenceYear = new Date().getFullYear();
-  const frostDate = lastFrostDateForYear(zone.lastFrostMD, referenceYear);
-  const firstFrostDate = firstFrostDateForYear(zone.firstFrostMD, referenceYear);
-  const events = computeSchedule(frostDate, plantInputs, firstFrostDate);
+  const events = scheduleForYear(frostContextForZone(zone), plantInputs, referenceYear);
 
   // Group by month-of-year (independent of year so future/past flows together)
   const byMonth = new Map<number, ScheduleEvent[]>();
