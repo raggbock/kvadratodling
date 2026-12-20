@@ -3,7 +3,7 @@ import { Familjen_Grotesk } from 'next/font/google';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PostHogProvider } from '@/components/PostHogProvider';
-import { SignOutButton } from '@/components/SignOutButton';
+import { HeaderNavLinks, HeaderAccount, FooterAccountLinks } from '@/components/AuthNav';
 import { SITE_URL, SITE_NAME, SITE_TAGLINE, SITE_DESCRIPTION, SITE_LOCALE, DEFAULT_OG_IMAGE } from '@/lib/site';
 import './globals.css';
 
@@ -63,27 +63,11 @@ export const metadata: Metadata = {
   },
 };
 
-async function getUser() {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    return null;
-  }
-  try {
-    const { createClient } = await import('@/utils/supabase/server');
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    return user;
-  } catch {
-    return null;
-  }
-}
-
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const user = await getUser();
-
   return (
     <html lang="sv" className={`${familjenGrotesk.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-surface-page text-text-default">
@@ -111,40 +95,10 @@ export default async function RootLayout({
                 <Link href="/catalog" className="hover:text-brand-default">
                   Växtkatalog
                 </Link>
-                {user && (
-                  <Link href="/gardens" className="hover:text-brand-default">
-                    Mina odlingar
-                  </Link>
-                )}
+                <HeaderNavLinks />
               </nav>
               <div className="flex items-center gap-3">
-                {user ? (
-                  <>
-                    <Link
-                      href="/settings"
-                      className="hidden text-sm text-text-muted hover:text-brand-default sm:block"
-                      title="Inställningar"
-                    >
-                      {user.email}
-                    </Link>
-                    <SignOutButton />
-                  </>
-                ) : (
-                  <>
-                    <Link
-                      href="/auth/login"
-                      className="rounded-md border border-brand-default px-3 py-1.5 text-sm font-medium text-brand-default hover:bg-brand-subtle"
-                    >
-                      Logga in
-                    </Link>
-                    <Link
-                      href="/auth/signup"
-                      className="rounded-md bg-brand-default px-3 py-1.5 text-sm font-medium text-text-inverse hover:bg-brand-emphasis"
-                    >
-                      Skapa konto
-                    </Link>
-                  </>
-                )}
+                <HeaderAccount />
               </div>
             </div>
           </header>
@@ -186,17 +140,7 @@ export default async function RootLayout({
                 <div>
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-text-muted">Konto</h3>
                   <ul className="mt-3 space-y-2 text-sm text-text-subtle">
-                    {user ? (
-                      <>
-                        <li><Link href="/gardens" className="hover:text-brand-default">Mina odlingar</Link></li>
-                        <li><Link href="/settings" className="hover:text-brand-default">Inställningar</Link></li>
-                      </>
-                    ) : (
-                      <>
-                        <li><Link href="/auth/login" className="hover:text-brand-default">Logga in</Link></li>
-                        <li><Link href="/auth/signup" className="hover:text-brand-default">Skapa konto</Link></li>
-                      </>
-                    )}
+                    <FooterAccountLinks />
                   </ul>
                 </div>
               </div>

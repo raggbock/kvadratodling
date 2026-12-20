@@ -34,9 +34,16 @@ export async function middleware(request: NextRequest) {
   return supabaseResponse;
 }
 
+// Only routes that read the session need the refresh. Public pages (guides,
+// catalog, schedules) are static/ISR: running this on them cost a function
+// invocation plus a Supabase round-trip for every crawler hit, and the browser
+// client refreshes the token on its own when a logged-in user browses them.
 export const config = {
   matcher: [
-    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
-    '/(api|trpc)(.*)',
+    '/gardens/:path*',
+    '/settings/:path*',
+    '/auth/:path*',
+    '/api/gardens/:path*',
+    '/api/beds/:path*',
   ],
 };

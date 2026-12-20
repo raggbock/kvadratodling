@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { createClient } from '@/utils/supabase/server';
+import { createPublicClient } from '@/utils/supabase/public';
 import { fetchCatalogList } from '@/lib/plants';
 import { CatalogClient } from './CatalogClient';
 import { JsonLd } from '@/components/JsonLd';
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CatalogPage() {
-  const list = await fetchCatalogList(await createClient());
+  const list = await fetchCatalogList(createPublicClient());
 
   const breadcrumb = {
     '@context': 'https://schema.org',

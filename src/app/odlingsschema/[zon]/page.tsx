@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/utils/supabase/server';
+import { createPublicClient } from '@/utils/supabase/public';
 import { JsonLd } from '@/components/JsonLd';
 import { SITE_URL, SITE_NAME } from '@/lib/site';
 import { SWEDISH_ZONES } from '@/lib/zones';
@@ -68,7 +68,7 @@ export default async function OdlingsschemaZonPage({ params }: Props) {
   const zone = findZone(zon);
   if (!zone) notFound();
 
-  const plantInputs = await fetchPlantsForSchedule(await createClient());
+  const plantInputs = await fetchPlantsForSchedule(createPublicClient());
   const referenceYear = new Date().getFullYear();
   const events = scheduleForYear(frostContextForZone(zone), plantInputs, referenceYear);
 
