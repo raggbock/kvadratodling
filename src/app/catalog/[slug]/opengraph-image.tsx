@@ -1,16 +1,19 @@
 import { ImageResponse } from 'next/og';
 import { createPublicClient } from '@/utils/supabase/public';
 
-// Per-plant OG image. Reads public plant data with the cookie-less client, so
-// each image renders once and is then served from the ISR cache (revalidate is
-// inherited from the page segment) instead of re-rendering on every request.
+// Per-plant OG image. Reads public plant data with the cookie-less client so it
+// can be prerendered at build (see generateStaticParams below).
 export const runtime = 'nodejs';
-export const revalidate = 3600;
 
-// Empty list = render each plant's image on first request, then cache (ISR).
+// Prerender every active plant's card at build. Runtime ISR doesn't stick for
+// metadata image routes on Vercel (the entry went STALE every ~2s, so each
+// crawler hit re-rendered the PNG). No revalidate: cards refresh on deploy,
+// and a plant added later renders once on first request.
 export async function generateStaticParams() {
-  return [];
+  const { data } = await createPublicClient().from('plants').select('slug').eq('is_active', true);
+  return (data ?? []).map((p) => ({ slug: p.slug }));
 }
+
 export const alt = 'Växtkort — Kvadratodling';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
