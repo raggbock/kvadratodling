@@ -1,13 +1,12 @@
 import { ImageResponse } from 'next/og';
 
-export const runtime = 'edge';
 export const alt = 'Kvadratodling — planera din pallkrage';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
 // Site-wide default OG image. Next auto-attaches this to any route that
-// doesn't ship a more specific opengraph-image. Generated on demand and
-// cached at the edge — no static PNG to maintain.
+// doesn't ship a more specific opengraph-image. Prerendered once at
+// build time (static) — no static PNG to maintain.
 export default async function Image() {
   return new ImageResponse(
     (
@@ -31,9 +30,10 @@ export default async function Image() {
             position: 'absolute',
             top: 60,
             right: 80,
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 80px)',
-            gridTemplateRows: 'repeat(4, 80px)',
+            // Satori (Node renderer) has no CSS grid: 4×4 via wrapping flex.
+            display: 'flex',
+            flexWrap: 'wrap',
+            width: 4 * 80 + 3 * 8,
             gap: 8,
             opacity: 0.55,
           }}
@@ -45,6 +45,8 @@ export default async function Image() {
               <div
                 key={i}
                 style={{
+                  width: 80,
+                  height: 80,
                   background: 'rgba(255,255,255,0.85)',
                   borderRadius: 12,
                   border: '2px solid #86efac',
@@ -81,6 +83,8 @@ export default async function Image() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 720 }}>
           <div
             style={{
+              display: 'flex',
+              flexDirection: 'column',
               fontSize: 84,
               fontWeight: 700,
               lineHeight: 1.05,
@@ -88,9 +92,8 @@ export default async function Image() {
               color: '#14532d',
             }}
           >
-            Planera din pallkrage —
-            <br />
-            kvadrat för kvadrat.
+            <span>Planera din pallkrage —</span>
+            <span>kvadrat för kvadrat.</span>
           </div>
           <div style={{ fontSize: 30, color: '#166534', lineHeight: 1.3 }}>
             108 växter · sällskapsplantering · odlingsschema för svenska zoner

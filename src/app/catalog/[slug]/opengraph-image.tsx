@@ -1,10 +1,16 @@
 import { ImageResponse } from 'next/og';
-import { createClient } from '@/utils/supabase/server';
+import { createPublicClient } from '@/utils/supabase/public';
 
-// Per-plant OG image. We use the Node runtime here because the edge runtime
-// can't use the SSR Supabase client (cookies). Each image is generated on
-// first request and cached — there are only 108 plants, so the cost is bounded.
+// Per-plant OG image. Reads public plant data with the cookie-less client, so
+// each image renders once and is then served from the ISR cache (revalidate is
+// inherited from the page segment) instead of re-rendering on every request.
 export const runtime = 'nodejs';
+export const revalidate = 3600;
+
+// Empty list = render each plant's image on first request, then cache (ISR).
+export async function generateStaticParams() {
+  return [];
+}
 export const alt = 'Växtkort — Kvadratodling';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
@@ -20,14 +26,15 @@ const WATER_LABELS: Record<string, string> = {
   high: 'Högt',
 };
 
-export default async function Image({ params }: { params: { slug: string } }) {
-  const supabase = await createClient();
+export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const supabase = createPublicClient();
   const { data: plant } = await supabase
     .from('plants')
     .select(
       'common_name, english_name, emoji, plants_per_sqft, sun_requirement, water_need, days_to_maturity_min, days_to_maturity_max, zones_min, zones_max',
     )
-    .eq('slug', params.slug)
+    .eq('slug', slug)
     .single();
 
   if (!plant) {
@@ -123,17 +130,20 @@ export default async function Image({ params }: { params: { slug: string } }) {
             )}
           </div>
 
-          {/* Facts in a 2-column grid */}
+          {/* Facts in two columns */}
           <div
             style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '14px 32px',
+              // Satori has no CSS grid: 2 columns via wrapping flex. The right
+              // column is 1200 - 2*96 padding - 360 emoji - 80 gap = 568px.
+              display: 'flex',
+              flexWrap: 'wrap',
+              rowGap: 14,
+              columnGap: 32,
               marginTop: 8,
             }}
           >
             {facts.map((f) => (
-              <div key={f.label} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div key={f.label} style={{ display: 'flex', flexDirection: 'column', gap: 2, width: 268 }}>
                 <div style={{ fontSize: 18, color: '#166534', opacity: 0.7, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {f.label}
                 </div>

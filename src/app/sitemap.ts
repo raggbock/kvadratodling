@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { createClient } from '@/utils/supabase/server';
+import { createPublicClient } from '@/utils/supabase/public';
 import { SITE_URL } from '@/lib/site';
 import { SWEDISH_ZONES } from '@/lib/zones';
 
@@ -46,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Plant detail pages — one entry per active plant.
   try {
-    const supabase = await createClient();
+    const supabase = createPublicClient();
     const { data: plants } = await supabase
       .from('plants')
       .select('slug, created_at')

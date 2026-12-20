@@ -2,7 +2,7 @@ import { cache, Fragment } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { createClient } from '@/utils/supabase/server';
+import { createPublicClient } from '@/utils/supabase/public';
 import {
   SUN_LABELS,
   SUN_ICONS,
@@ -58,6 +58,13 @@ function deriveDescription(p: {
 // Catalog data is public + slow-moving — let Next.js cache the page for an hour.
 export const revalidate = 3600;
 
+// Required for runtime ISR of a dynamic route: without generateStaticParams the
+// segment would be rendered per request. Empty array = render each plant on its
+// first visit, then serve it from cache until revalidate.
+export async function generateStaticParams() {
+  return [];
+}
+
 interface Props {
   params: Promise<{ slug: string }>;
 }
@@ -65,7 +72,7 @@ interface Props {
 // React.cache dedupes the plant fetch across generateMetadata + the page render
 // within a single request. Without this, every catalog detail page hits Supabase twice.
 const getPlant = cache(async (slug: string) => {
-  return fetchPlantDetail(await createClient(), slug);
+  return fetchPlantDetail(createPublicClient(), slug);
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -114,7 +121,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PlantDetailPage({ params }: Props) {
   const { slug } = await params;
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const plant = await getPlant(slug);
 
   if (!plant) notFound();

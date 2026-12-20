@@ -1,17 +1,22 @@
 import { ImageResponse } from 'next/og';
 import { NextResponse } from 'next/server';
 import { PRESETS, applyPreset } from '@/lib/presets';
-import { createClient } from '@/utils/supabase/server';
+import { createPublicClient } from '@/utils/supabase/public';
 
 // Pinterest-friendly portrait image per preset. 1000×1500 (2:3 ratio).
-// Pinterest's algorithm strongly favours this aspect ratio. Generated on
-// demand and edge-cached by Vercel.
+// Pinterest's algorithm strongly favours this aspect ratio. Prerendered at
+// build time for every preset.
 //
 // Use this in og:image when sharing /catalog or /presets pages, and embed
 // directly via <img src="/presets/<id>/pin"> for Pinterest pinning.
 
 export const runtime = 'nodejs';
 export const revalidate = 86400;
+
+// Presets are a fixed in-code list, so every pin is prerendered at build.
+export function generateStaticParams() {
+  return PRESETS.map((p) => ({ id: p.id }));
+}
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -29,7 +34,7 @@ export async function GET(_req: Request, { params }: Props) {
   for (const s of slots) slotBySlug.set(`${s.row}:${s.col}`, s.slug);
 
   // Resolve slugs → emojis for the grid
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const slugs = Array.from(new Set(slots.map((s) => s.slug)));
   const { data: plants } = await supabase
     .from('plants')
@@ -79,9 +84,11 @@ export async function GET(_req: Request, { params }: Props) {
         <div style={{ display: 'flex', justifyContent: 'center', padding: '20px 0' }}>
           <div
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 150px)',
-              gridTemplateRows: 'repeat(4, 150px)',
+              // Satori has no CSS grid: 4×4 via wrapping flex. Width is
+              // border-box: 4 cells + 3 gaps + padding + border.
+              display: 'flex',
+              flexWrap: 'wrap',
+              width: 4 * 150 + 3 * 10 + 2 * 24 + 2 * 4,
               gap: 10,
               background: '#fff',
               padding: 24,
@@ -98,6 +105,8 @@ export async function GET(_req: Request, { params }: Props) {
                   <div
                     key={`${r}-${c}`}
                     style={{
+                      width: 150,
+                      height: 150,
                       background: '#f0fdf4',
                       border: '2px solid #86efac',
                       borderRadius: 12,
